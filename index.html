@@ -1,23 +1,112 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-	<meta charset="utf-8">
-	<title>Bad Apple!!</title>
+<meta charset="utf-8">
+<title>Bad Apple!!</title>
+<script src="jquery-3.7.1.min.js"></script>
+<style>
+body{
+    background:black;
+    color:white;
+    font-family: monospace;
+    text-align:center;
+}
+.isi{
+    white-space: pre;
+    font-size:10px;
+    line-height:10px;
+}
+</style>
 </head>
+
 <body>
-	<h1>Bad Apple!!</h1>
-	<audio controls autoplay>
-		<source src="bad-apple.ogg" type="audio/ogg">
-		your browser doesn't support &lt;audio&gt;...
-	</audio>
-	<p>please make sure autoplay audio is enabled. chrome seems to play it best fyi.</p>
-	<h1><a href="frame/1.html">start</a></h1>
-	<hr>
-	<p>
-		<strong>[english]</strong> <a href="ja.html">[日本語]</a>
-	</p>
-	<p>
-		<a href="https://github.com/Epicpkmn11/bad-apple-html">source code</a>
-	</p>
+
+<h1>Bad Apple!!</h1>
+
+<audio id="music" controls src="bad-apple.ogg"></audio>
+<br><br>
+<button id="start">START</button>
+
+<hr>
+<div class="isi" style="padding-top:20px;"></div>
+
+<script>
+
+$(document).ready(function(){
+
+    const fps = 30;
+    const frames = [];
+    const audio = document.getElementById("music");
+    const display = document.querySelector(".isi");
+
+    let animationInterval = null;
+    let isPlaying = false;
+
+    // 🔥 LOAD SATU FILE SAJA
+    async function loadFrames(){
+        const res = await fetch("ascc.txt");
+        const text = await res.text();
+
+        // split berdasarkan delimiter
+        const rawFrames = text.split("===FRAME===");
+
+        // hapus elemen kosong di awal
+        for(let frame of rawFrames){
+            if(frame.trim() !== ""){
+                frames.push(frame.replace(/^\n/, ""));
+            }
+        }
+
+        console.log("Total frame loaded:", frames.length);
+    }
+
+    function startRender(){
+
+        animationInterval = setInterval(() => {
+
+            if(!isPlaying) return;
+
+            const currentFrame = Math.floor(audio.currentTime * fps);
+
+            if(currentFrame < frames.length){
+                display.textContent = frames[currentFrame];
+            } else {
+                stopRender();
+            }
+
+        }, 1000 / fps);
+    }
+
+    function stopRender(){
+        isPlaying = false;
+        if(animationInterval){
+            clearInterval(animationInterval);
+            animationInterval = null;
+        }
+        audio.pause();
+    }
+
+    $("#start").on("click", async function(){
+
+        if(isPlaying) return;
+
+        isPlaying = true;
+
+        if(frames.length === 0){
+            await loadFrames();
+        }
+
+        audio.currentTime = 0;
+        await audio.play();
+
+        startRender();
+    });
+
+    audio.addEventListener("ended", stopRender);
+
+});
+
+</script>
+
 </body>
 </html>
